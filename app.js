@@ -2,7 +2,7 @@
 // LÓGICA FRONTEND PAGOS QR - EDS ORQUIDEAS (V1.0)
 // =======================================================
 
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzqhsS3eSWATEOxE68d5czGrFoWSOy-SgVTl1-R-03dah1k4eR79Ijz_Q2kiPhSCYMM/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzDzdICxybxRVespGgO6asd-JrH72ZdmZ6JY3nEYMHjZe0XbuvLlY8VAPi9ekmSwoC8/exec';
 
 // Estado actual de la transacción
 let txActual = {
