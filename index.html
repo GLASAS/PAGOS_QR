@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Autorización Pagos QR - EDS Orquídeas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-content">
+      <h1>EDS ORQUÍDEAS - BIOMAX</h1>
+      <span class="version-badge">Pagos QR V1.0</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PASO 1: FORMULARIO DE REGISTRO INICIAL -->
+    <section id="paso-1" class="card active">
+      <h2>1. Registro de Tanqueo QR</h2>
+      <p class="subtitle">Complete los datos para habilitar el código QR de pago.</p>
+
+      <form id="form-registro">
+        <div class="form-group">
+          <label for="islero">Islero en Turno *</label>
+          <select id="islero" required>
+            <option value="">Seleccione Islero...</option>
+            <option value="ISLERO 1 - TURNO DIA">Islero 1 - Turno Día</option>
+            <option value="ISLERO 2 - TURNO TARDE">Islero 2 - Turno Tarde</option>
+            <option value="ISLERO 3 - TURNO NOCHE">Islero 3 - Turno Noche</option>
+            <!-- Puedes personalizar con los nombres reales de los isleros -->
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="placa">Placa del Vehículo *</label>
+            <input type="text" id="placa" placeholder="Ej: ABC123" maxlength="7" required autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="celular">Celular Cliente *</label>
+            <input type="tel" id="celular" placeholder="Ej: 3001234567" maxlength="10" required autocomplete="off">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="nombre">Nombre del Cliente *</label>
+          <input type="text" id="nombre" placeholder="Nombre completo" required autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label for="valor">Valor a Pagar ($) *</label>
+          <input type="number" id="valor" placeholder="Ej: 50000" min="1000" step="500" required>
+          <div class="quick-amounts">
+            <button type="button" class="btn-chip" data-val="20000">$20.000</button>
+            <button type="button" class="btn-chip" data-val="30000">$30.000</button>
+            <button type="button" class="btn-chip" data-val="50000">$50.000</button>
+            <button type="button" class="btn-chip" data-val="100000">$100.000</button>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-guardar-pendiente" class="btn-primary">
+          Guardar y Mostrar Código QR
+        </button>
+      </form>
+    </section>
+
+    <!-- PASO 2: VISUALIZACIÓN DEL QR Y CAPTURA DE COMPROBANTE -->
+    <section id="paso-2" class="card hidden">
+      <div class="status-banner pendiente">
+        ESTADO: PENDIENTE DE PAGO (<span id="lbl-id-tx"></span>)
+      </div>
+
+      <div class="qr-box">
+        <p class="valor-destacado">Total a Transferir: <strong id="lbl-valor-qr">$0</strong></p>
+        <img src="qr_orquideas.jpg" alt="QR Pago EDS Orquídeas" class="qr-image">
+        <p class="hint">Muestre este código al cliente para realizar la transferencia.</p>
+      </div>
+
+      <form id="form-confirmacion">
+        <div class="form-group">
+          <label for="comprobante">Número de Comprobante / Aprobación *</label>
+          <input type="text" id="comprobante" placeholder="Ingrese últimos dígitos o # aprobación" required autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label for="foto-comprobante" class="btn-camera">
+            📷 Tomar Foto al Comprobante del Cliente *
+          </label>
+          <input type="file" id="foto-comprobante" accept="image/*" capture="environment" required class="hidden-input">
+          <div id="preview-container" class="hidden">
+            <img id="img-preview" alt="Vista previa comprobante">
+            <span id="peso-foto" class="badge-info"></span>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-confirmar-pago" class="btn-success">
+          Validar Pago y Generar Tirilla
+        </button>
+      </form>
+    </section>
+
+    <!-- PASO 3: TIRILLA DE SOPORTE PARA CUADRE DE CAJA -->
+    <section id="paso-3" class="card hidden">
+      <div class="no-print">
+        <div class="status-banner pagado">✅ PAGO REGISTRADO Y VALIDADO</div>
+      </div>
+
+      <!-- ÁREA IMPRIMIBLE (FORMATO TÉRMICO 7.5 CM / 80 MM) -->
+      <div id="tirilla-soporte" class="ticket-termico">
+        <div class="ticket-center">
+          <strong>ESTACIÓN DE SERVICIO ORQUÍDEAS</strong><br>
+          <span>BIOMAX - BOGOTÁ D.C.</span><br>
+          <span>SOPORTE DE PAGO ELECTRÓNICO QR</span>
+        </div>
+        <div class="ticket-divider">================================</div>
+        <div class="ticket-row"><span>ID TX:</span> <strong id="t-id"></strong></div>
+        <div class="ticket-row"><span>FECHA:</span> <span id="t-fecha"></span></div>
+        <div class="ticket-row"><span>ISLERO:</span> <span id="t-islero"></span></div>
+        <div class="ticket-divider">--------------------------------</div>
+        <div class="ticket-row"><span>PLACA:</span> <strong id="t-placa"></strong></div>
+        <div class="ticket-row"><span>CLIENTE:</span> <span id="t-nombre"></span></div>
+        <div class="ticket-row"><span>CELULAR:</span> <span id="t-celular"></span></div>
+        <div class="ticket-divider">--------------------------------</div>
+        <div class="ticket-row"><span>COMPROBANTE:</span> <strong id="t-comprobante"></strong></div>
+        <div class="ticket-row total-row"><span>VALOR PAGADO:</span> <strong id="t-valor"></strong></div>
+        <div class="ticket-divider">================================</div>
+        <div class="ticket-center">
+          <p>SOPORTE VÁLIDO PARA CUADRE DE CAJA</p>
+          <p class="firma-linea">Firma Islero: _____________________</p>
+        </div>
+      </div>
+
+      <div class="actions-footer no-print">
+        <button type="button" id="btn-imprimir" class="btn-primary">🖨️ Imprimir Tirilla</button>
+        <button type="button" id="btn-nuevo" class="btn-secondary">➕ Nuevo Pago QR</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- OVERLAY DE CARGA -->
+  <div id="loader" class="loader-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loader-text">Procesando...</p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
