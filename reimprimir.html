@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reimpresión de Tirillas QR - EDS Orquídeas</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-bar input {
+      flex: 1;
+    }
+    .btn-sm {
+      width: auto;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      margin-top: 0;
+    }
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .result-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .result-meta {
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+    .badge-estado {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      margin-left: 6px;
+    }
+    .badge-pagado {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .badge-pendiente {
+      background: #fef3c7;
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-content">
+      <h1>EDS ORQUÍDEAS - REIMPRESIÓN QR</h1>
+      <span class="version-badge">Módulo Consulta</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card no-print">
+      <h2>Buscar Pago Registrado</h2>
+      <p class="subtitle">Consulte por ID, placa, número de comprobante o nombre, o cargue los últimos movimientos.</p>
+
+      <div class="search-bar">
+        <input type="text" id="txt-buscar" placeholder="Ej: ABC123, QR-2026..., # comprobante" autocomplete="off">
+        <button type="button" id="btn-buscar" class="btn-primary btn-sm">Buscar</button>
+        <button type="button" id="btn-ultimos" class="btn-secondary btn-sm">Últimos</button>
+      </div>
+
+      <div id="lista-resultados" class="result-list"></div>
+    </section>
+
+    <section id="panel-tirilla" class="card hidden">
+      <div id="tirilla-soporte" class="ticket-termico">
+        <div class="ticket-center">
+          <strong>ESTACIÓN DE SERVICIO ORQUÍDEAS</strong><br>
+          <span>BIOMAX - BOGOTÁ D.C.</span><br>
+          <span>REIMPRESIÓN SOPORTE PAGO QR</span>
+        </div>
+        <div class="ticket-divider">================================</div>
+        <div class="ticket-row"><span>ID TX:</span> <strong id="t-id"></strong></div>
+        <div class="ticket-row"><span>FECHA:</span> <span id="t-fecha"></span></div>
+        <div class="ticket-row"><span>ISLERO:</span> <span id="t-islero"></span></div>
+        <div class="ticket-row"><span>ESTADO:</span> <strong id="t-estado"></strong></div>
+        <div class="ticket-divider">--------------------------------</div>
+        <div class="ticket-row"><span>PLACA:</span> <strong id="t-placa"></strong></div>
+        <div class="ticket-row"><span>CLIENTE:</span> <span id="t-nombre"></span></div>
+        <div class="ticket-row"><span>CELULAR:</span> <span id="t-celular"></span></div>
+        <div class="ticket-divider">--------------------------------</div>
+        <div class="ticket-row"><span>COMPROBANTE:</span> <strong id="t-comprobante"></strong></div>
+        <div class="ticket-row total-row"><span>VALOR:</span> <strong id="t-valor"></strong></div>
+        <div class="ticket-divider">================================</div>
+        <div class="ticket-center">
+          <p>COPIA DE SOPORTE PARA CUADRE</p>
+          <p class="firma-linea">Firma Islero: _____________________</p>
+        </div>
+      </div>
+
+      <div class="actions-footer no-print">
+        <button type="button" id="btn-reimprimir" class="btn-primary">🖨️ Reimprimir Tirilla</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="loader" class="loader-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loader-text">Consultando registros...</p>
+  </div>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzTx9SGcjlJU_p29T0BwrAcortIi8Z4upck6IcLujrTJlXxBLGiAqqAioUKWsbzizRj/exec';
+
+    const loader = document.getElementById('loader');
+    const loaderText = document.getElementById('loader-text');
+    const listaResultados = document.getElementById('lista-resultados');
+    const panelTirilla = document.getElementById('panel-tirilla');
+
+    async function consultarPagos(filtro = '') {
+      loaderText.textContent = 'Consultando base de datos...';
+      loader.classList.remove('hidden');
+      listaResultados.innerHTML = '';
+
+      try {
+        const url = `${SCRIPT_URL}?q=${encodeURIComponent(filtro)}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+
+        if (data.status !== 'success') {
+          listaResultados.innerHTML = `<p class="hint">Error: ${data.message}</p>`;
+          return;
+        }
+
+        if (!data.resultados || data.resultados.length === 0) {
+          listaResultados.innerHTML = `<p class="hint">No se encontraron registros con ese criterio.</p>`;
+          return;
+        }
+
+        data.resultados.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'result-item';
+          const badgeClass = item.estado === 'PAGADO' ? 'badge-pagado' : 'badge-pendiente';
+
+          div.innerHTML = `
+            <div class="result-meta">
+              <strong>${item.placa || 'SIN PLACA'}</strong> · $${Number(item.valor).toLocaleString('es-CO')}
+              <span class="badge-estado ${badgeClass}">${item.estado || 'PENDIENTE'}</span><br>
+              <span>${item.nombre || ''} · Comp: <strong>${item.comprobante || 'N/A'}</strong></span><br>
+              <span class="hint">${item.id_transaccion} · ${item.fecha}</span>
+            </div>
+            <button type="button" class="btn-primary btn-sm">Cargar Tirilla</button>
+          `;
+
+          div.querySelector('button').addEventListener('click', () => cargarTirilla(item));
+          listaResultados.appendChild(div);
+        });
+
+      } catch (err) {
+        listaResultados.innerHTML = `<p class="hint">Error de conexión al consultar.</p>`;
+        console.error(err);
+      } finally {
+        loader.classList.add('hidden');
+      }
+    }
+
+    function cargarTirilla(item) {
+      document.getElementById('t-id').textContent = item.id_transaccion;
+      document.getElementById('t-fecha').textContent = item.fecha;
+      document.getElementById('t-islero').textContent = item.islero;
+      document.getElementById('t-estado').textContent = item.estado;
+      document.getElementById('t-placa').textContent = item.placa;
+      document.getElementById('t-nombre').textContent = item.nombre;
+      document.getElementById('t-celular').textContent = item.celular;
+      document.getElementById('t-comprobante').textContent = item.comprobante || 'PENDIENTE';
+      document.getElementById('t-valor').textContent = '$' + Number(item.valor).toLocaleString('es-CO');
+
+      panelTirilla.classList.remove('hidden');
+      panelTirilla.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    document.getElementById('btn-buscar').addEventListener('click', () => {
+      consultarPagos(document.getElementById('txt-buscar').value.trim());
+    });
+
+    document.getElementById('txt-buscar').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        consultarPagos(e.target.value.trim());
+      }
+    });
+
+    document.getElementById('btn-ultimos').addEventListener('click', () => {
+      document.getElementById('txt-buscar').value = '';
+      consultarPagos('');
+    });
+
+    document.getElementById('btn-reimprimir').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Cargar los últimos registros al abrir el módulo
+    consultarPagos('');
+  </script>
+</body>
+</html>
